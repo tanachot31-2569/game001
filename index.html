@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <title>เกมการงานอาชีพ ป.3 - อจท.</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;500;700&family=Sarabun&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2ecc71;
+            --secondary: #3498db;
+            --dark: #2c3e50;
+            --light: #f8f9fa;
+        }
+
+        body {
+            font-family: 'Kanit', sans-serif;
+            background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        #game-container {
+            background: white;
+            width: 90%;
+            max-width: 600px;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .screen { display: none; }
+        .active { display: block; animation: fadeIn 0.5s; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 { color: var(--primary); margin-bottom: 10px; }
+        p { font-family: 'Sarabun', sans-serif; color: #666; }
+
+        input[type="text"] {
+            width: 80%;
+            padding: 12px;
+            margin: 20px 0;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 18px;
+            text-align: center;
+        }
+
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 20px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: 0.3s;
+            margin-top: 10px;
+        }
+
+        .btn:hover { background: #27ae60; transform: scale(1.05); }
+
+        /* Quiz Styles */
+        .question { font-size: 22px; margin-bottom: 25px; color: var(--dark); font-weight: bold; }
+        .options-grid { display: grid; gap: 10px; }
+        .option-btn {
+            background: #f1f2f6;
+            border: 2px solid #dfe4ea;
+            padding: 15px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 18px;
+            transition: 0.2s;
+            font-family: 'Sarabun', sans-serif;
+        }
+        .option-btn:hover { background: #e1e2e6; border-color: var(--secondary); }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: #eee;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: 0.3s;
+        }
+
+        .score-display { font-size: 48px; color: var(--primary); font-weight: bold; margin: 20px 0; }
+
+        #loading { display: none; margin-top: 20px; color: var(--secondary); }
+
+        @media print {
+            .no-print { display: none; }
+            body { background: white; }
+            #game-container { box-shadow: none; border: 1px solid #ccc; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <!-- Screen 1: Welcome -->
+    <div id="start-screen" class="screen active">
+        <div style="font-size: 60px;">🎒</div>
+        <h1>เกมการงานอาชีพ ป.3</h1>
+        <p>หน่วยการเรียนรู้ตามหลักสูตร อจท.</p>
+        <input type="text" id="username" placeholder="พิมพ์ชื่อ-นามสกุล ของหนูที่นี่" autocomplete="off">
+        <br>
+        <button class="btn" onclick="startGame()">เริ่มเล่นเกมเลย!</button>
+    </div>
+
+    <!-- Screen 2: Quiz -->
+    <div id="quiz-screen" class="screen">
+        <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+        <div id="q-counter" style="margin-bottom: 10px; font-weight: bold;">ข้อที่ 1/15</div>
+        <div id="question-text" class="question">คำถามจะปรากฏที่นี่</div>
+        <div id="options" class="options-grid"></div>
+    </div>
+
+    <!-- Screen 3: Result -->
+    <div id="result-screen" class="screen">
+        <div id="congrats-icon" style="font-size: 60px;">🏆</div>
+        <h1>เก่งมากเลย!</h1>
+        <p>หนูทำคะแนนได้</p>
+        <div id="final-score" class="score-display">0</div>
+        <p id="save-status">กำลังบันทึกคะแนนลงฐานข้อมูล...</p>
+        <div id="loading">⌛ โปรดรอสักครู่...</div>
+        <div style="margin-top: 20px;">
+            <button class="btn no-print" style="background: var(--secondary);" onclick="window.print()">🖨️ พิมพ์เกียรติบัตร</button>
+            <button class="btn no-print" style="background: #95a5a6; margin-left:10px;" onclick="location.reload()">เล่นอีกครั้ง</button>
+        </div>
+        <p style="margin-top: 30px; font-size: 12px; border-top: 1px solid #eee; padding-top: 10px;">
+            ครูผู้สอน: นายธนโชติ วงค์คำ
+        </p>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        { q: "อุปกรณ์ใดใช้สำหรับกวาดพื้นซีเมนต์ขัดหยาบ?", a: ["ไม้กวาดทางมะพร้าว", "ไม้กวาดดอกหญ้า", "ไม้กวาดขนไก่"], correct: 0 },
+        { q: "ก่อนจัดกระเป๋านักเรียน ควรดูสิ่งใดเป็นอันดับแรก?", a: ["จำนวนเงิน", "ตารางเรียน", "ของเล่นที่ชอบ"], correct: 1 },
+        { q: "การซักถุงเท้าด้วยมือ ข้อใดสำคัญที่สุด?", a: ["ใช้สบู่หอม", "ขยี้บริเวณที่สกุลมาก", "ตากในที่ร่ม"], correct: 1 },
+        { q: "เครื่องมือช่างชนิดใดใช้สำหรับขันนอต?", a: ["ค้อน", "เลื่อย", "ไขควง"], correct: 2 },
+        { q: "การล้างแก้วน้ำ ควรทำอย่างไรไม่ให้เป็นคราบ?", a: ["ล้างด้วยน้ำเปล่าอย่างเดียว", "ใช้ฟองน้ำถูเบาๆ ทั้งในและนอก", "เช็ดด้วยทิชชู่"], correct: 1 },
+        { q: "เศษกระดาษที่เหลือใช้ ควรนำไปทำสิ่งใดดีที่สุด?", a: ["เผาทิ้ง", "ทิ้งลงแม่น้ำ", "นำมาประดิษฐ์ของเล่น"], correct: 2 },
+        { q: "อุปกรณ์เกษตรใดใช้สำหรับพรวนดินให้ร่วนซุย?", a: ["จอบ", "ส้อมพรวน", "บัวรดน้ำ"], correct: 1 },
+        { q: "ถ้าเสื้อผ้าขาดเล็กน้อย ควรใช้วิธีใดซ่อมแซม?", a: ["เย็บด้วยเข็มและด้าย", "ใช้กาวทา", "ทิ้งไปเลย"], correct: 0 },
+        { q: "การกวาดบ้านควรเริ่มจากที่ใดก่อน?", a: ["กลางห้อง", "ใต้โต๊ะและมุมห้อง", "หน้าประตู"], correct: 1 },
+        { q: "การจัดเก็บของเล่นที่ดีควรทำเมื่อใด?", a: ["ก่อนนอน", "หลังจากเล่นเสร็จทันที", "วันเสาร์-อาทิตย์"], correct: 1 },
+        { q: "ผักสวนครัวชนิดใดที่ปลูกได้ง่ายในกระถาง?", a: ["พริก", "ทุเรียน", "มะพร้าว"], correct: 0 },
+        { q: "สัญลักษณ์ 'ห้ามซักด้วยเครื่อง' มักพบที่ใด?", a: ["ป้ายปกเสื้อ", "ชายกางเกง", "กระเป๋าเสื้อ"], correct: 0 },
+        { q: "การดูแลรักษาไม้กวาดดอกหญ้าทำได้อย่างไร?", a: ["ล้างน้ำทุกวัน", "เคาะฝุ่นออกแล้วตั้งเอาด้ามลง", "แช่น้ำสบู่"], correct: 1 },
+        { q: "ประโยชน์ของการทำงานบ้านร่วมกับครอบครัวคือ?", a: ["ได้เงินรางวัล", "เกิดความรักความสามัคคี", "ทำงานเสร็จช้าลง"], correct: 1 },
+        { q: "คุณธรรมใดสำคัญที่สุดในการทำงานช่าง?", a: ["ความสวยงาม", "ความประหยัด", "ความระมัดระวัง (ความปลอดภัย)"], correct: 2 }
+    ];
+
+    let currentQ = 0;
+    let score = 0;
+    let playerName = "";
+
+    function startGame() {
+        playerName = document.getElementById('username').value.trim();
+        if (!playerName) {
+            alert("กรุณาใส่ชื่อของหนูก่อนนะจ๊ะ");
+            return;
+        }
+        showScreen('quiz-screen');
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        const qData = questions[currentQ];
+        document.getElementById('q-counter').innerText = `ข้อที่ ${currentQ + 1} / 15`;
+        document.getElementById('question-text').innerText = qData.q;
+        document.getElementById('progress-fill').style.width = `${((currentQ + 1) / 15) * 100}%`;
+        
+        const optionsDiv = document.getElementById('options');
+        optionsDiv.innerHTML = '';
+        
+        qData.a.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(index);
+            optionsDiv.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(idx) {
+        if (idx === questions[currentQ].correct) {
+            score++;
+        }
+        
+        currentQ++;
+        if (currentQ < questions.length) {
+            loadQuestion();
+        } else {
+            finishGame();
+        }
+    }
+
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    function finishGame() {
+        showScreen('result-screen');
+        document.getElementById('final-score').innerText = `${score} / 15`;
+        document.getElementById('loading').style.display = 'block';
+
+        // ส่งข้อมูลไปยัง Google Apps Script
+        if (typeof google !== 'undefined') {
+            google.script.run
+                .withSuccessHandler((msg) => {
+                    document.getElementById('save-status').innerText = "✅ บันทึกคะแนนลงในระบบแล้ว";
+                    document.getElementById('loading').style.display = 'none';
+                })
+                .saveData({
+                    name: playerName,
+                    score: score,
+                    grade: "ป.3"
+                });
+        } else {
+            // กรณีรันแบบ Local (สำหรับเทส)
+            setTimeout(() => {
+                document.getElementById('save-status').innerText = "บันทึกจำลองสำเร็จ (Offline)";
+                document.getElementById('loading').style.display = 'none';
+            }, 1500);
+        }
+    }
+</script>
+
+</body>
+</html>
